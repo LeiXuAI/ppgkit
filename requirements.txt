@@ -1,0 +1,10 @@
+numpy
+scipy
+pandas
+matplotlib
+scikit-learn
+onnxruntime
+onnx
+pytest
+# Phase 3 (quantization and export); install separately if you need it
+# torch
