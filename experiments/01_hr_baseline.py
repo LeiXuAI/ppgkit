@@ -8,8 +8,6 @@ import argparse
 import sys
 from pathlib import Path
 
-import numpy as np
-
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 from ppgkit import bland_altman, hr_from_peaks, hr_from_spectrum, mae, sliding_windows, synth_ppg  # noqa: E402

@@ -1,82 +1,112 @@
-# Wearable PPG roadmap
+# PPGKit
 
-A 12-week, public-data learning project for wearable physiological-signal algorithm roles
-(PPG-first, with ECG as reference). No physical device is needed: everything runs on public
-datasets and emulated deployment constraints.
+Motion-aware heart-rate estimation from wrist PPG, with a streaming engine, confidence
+gating and a reproducible evaluation harness.
 
-Datasets: PPG-DaLiA, WESAD, MIMIC (waveform database). See `docs/datasets.md`.
+**Status: alpha (0.1.0).** Research software. It is not a medical device and must not be used
+for diagnosis or treatment decisions. See the [model card](docs/model_card.md).
 
-Each phase ends with a deliverable. Tick the boxes as you go.
+## What it does
 
-## Phase 1, weeks 1-3: PPG fundamentals and motion robustness
+- **Streaming engine.** Push PPG (and optionally accelerometer) samples in chunks of any
+  size; get a heart-rate estimate every 2 s over an 8 s window.
+- **Motion handling.** Removes spectral bins that coincide with accelerometer peaks and their
+  second harmonic, so arm-swing cadence is not mistaken for heart rate. A noise-floor check
+  stops sensor noise from being treated as motion.
+- **Honest outputs.** Every estimate carries a confidence, a status (`ok`, `held`,
+  `low_confidence`) and a motion flag. When the signal is unusable the engine returns `nan`
+  instead of a guess.
+- **Evaluation harness.** Subject-level results with bootstrap intervals, a naive baseline in
+  every report, and coverage reported next to error. See [evaluation protocol](docs/evaluation.md).
+- **CLI and Python API.** Run it on a CSV, evaluate on a dataset, or embed it.
 
-- [ ] Read about the PPG waveform: foot, systolic peak, dicrotic notch, diastolic peak
-- [ ] Implement band-pass filtering, beat detection and a signal quality index (`src/ppgkit`)
-- [ ] Heart rate and HRV baseline on PPG-DaLiA (`experiments/01_hr_baseline.py`)
-- [ ] Add accelerometer-referenced motion artifact suppression
-- [ ] Train a small neural HR model and compare against the baseline
+## Install
 
-Deliverable: HR and HRV estimator with error reported for rest versus motion.
+```bash
+git clone <your-repo-url> && cd ppgkit
+pip install -e ".[dev]"
+pytest -q
+```
 
-## Phase 2, weeks 4-6: cardiovascular and sleep-related outputs
-
-- [ ] Pulse arrival time from paired ECG and PPG on MIMIC
-- [ ] Pulse wave features (second derivative, notch timing) and what they do and do not tell you
-- [ ] HRV time, frequency and nonlinear measures
-- [ ] Short note on why cuff-less blood pressure estimation generalizes poorly across people
-
-Deliverable: pulse arrival time analysis with a limits section. Ties to the ECG/PPG JEPA work.
-
-## Phase 3, weeks 7-9: efficiency and emulated on-device inference
-
-- [ ] Post-training and quantization-aware quantization in PyTorch
-- [ ] Export to ONNX, run under ONNX Runtime (single thread, capped memory)
-- [ ] Report model size, latency per window and accuracy change (`experiments/03_quantize_export.py`)
-- [ ] Optional: run on a Raspberry Pi class board if you can borrow one
-
-Deliverable: quantized HR model with a size / latency / accuracy table.
-
-## Phase 4, weeks 10-11: validation
-
-- [ ] Leave-one-subject-out evaluation
-- [ ] Bland-Altman plots and confidence intervals (`src/ppgkit/metrics.py`)
-- [ ] Cross-dataset test: train on PPG-DaLiA, test on WESAD, then MIMIC
-- [ ] Sensor-realism augmentation: motion, baseline wander, amplitude drift, dropped samples
-
-Deliverable: all earlier results rerun subject-independently with honest error bars.
-
-## Phase 5, week 12: packaging
-
-- [ ] Clean README with a results table
-- [ ] Reproducible scripts and fixed seeds
-- [ ] One-page summary to link from the CV
-
-## Ongoing, one hour a week
-
-- [ ] Read recent work on PPG foundation models, wearable multimodal LLMs and JEPA-style signal pretraining
-- [ ] Keep the two multimodal physiological-signal papers moving
+Python 3.10 or newer. Core dependencies are NumPy and SciPy only.
 
 ## Quick start
 
-```bash
-pip install -r requirements.txt
-pytest -q
-python experiments/01_hr_baseline.py            # runs on synthetic PPG
-python experiments/01_hr_baseline.py --dataset ppg_dalia --root data/ppg_dalia
+Python:
+
+```python
+from ppgkit import EngineConfig, HeartRateEngine
+
+engine = HeartRateEngine(EngineConfig(fs=64.0, acc_fs=32.0))
+for ppg_chunk, acc_chunk in stream():          # your sensor loop
+    for est in engine.push(ppg_chunk, acc_chunk):
+        print(est.t_s, est.hr_bpm, est.confidence, est.status)
 ```
+
+A runnable version is in [`examples/streaming_demo.py`](examples/streaming_demo.py).
+
+Command line:
+
+```bash
+ppgkit demo                                   # synthetic pipeline check
+ppgkit run recording.csv --fs 64 --acc-cols 1 2 3 --out hr.csv
+ppgkit eval --dataset ppg_dalia --root data/ppg_dalia --out report.md
+```
+
+`recording.csv` has the PPG in column 0 and, optionally, 3-axis accelerometer data in the
+columns you name, all at the same sampling rate. Output columns:
+`t_s, hr_bpm, confidence, sqi, motion_level, motion, status`.
+
+## How it works
+
+```
+PPG ──► band-pass 0.5-8 Hz ──► spectrum ─┐
+                                          ├─► remove accelerometer peaks ──► tracked peak ──► gate ──► smooth ──► Estimate
+ACC ──► magnitude, detrend ──► spectrum ─┘      (only if clearly above noise)   (±12 bpm)    (confidence)
+```
+
+Details and design decisions: [architecture](docs/architecture.md).
 
 ## Results
 
-Fill this in as phases finish. Do not report numbers you have not reproduced.
+Current numbers come from **synthetic data only**. They check that the pipeline works; they
+say nothing about accuracy on real people. `ppgkit demo` prints this table (6 synthetic
+subjects, 150 s each, ramped heart rate, motion on 4 of them):
 
-| Experiment | Dataset | Split | MAE (bpm) | Notes |
-|---|---|---|---|---|
-| Classical HR baseline | | | | |
-| Neural HR model | | | | |
-| Quantized model | | | | |
-| Cross-dataset | | | | |
+| Method | MAE (bpm) | 95% CI | Coverage |
+|---|---|---|---|
+| Naive spectral baseline | 17.41 | [4.48, 30.34] | 100% |
+| PPGKit engine | 0.78 | [0.13, 1.68] | 100% |
 
-## Creating the GitHub issues
+Real-data results (PPG-DaLiA, WESAD, cross-dataset) are **not yet reported**. The harness is
+ready (`ppgkit eval --dataset ppg_dalia`); numbers will be added only once reproduced.
 
-After `gh auth login`, run `bash scripts/create_issues.sh` to create one issue per task,
-grouped by milestone.
+## Known limitations
+
+- **Cadence lock.** If true heart rate equals the motion cadence (common in running), the
+  suppression removes the true peak. Subjects 4 and 5 in the synthetic demo show this. Tracking
+  helps but cannot fully recover.
+- **Wrist PPG, 64 Hz, healthy-adult range (40-200 bpm).** Other sites and sampling rates are untested.
+- **Heart rate only.** No HRV, SpO2 or blood pressure yet.
+- **No real-data validation yet.** See Results.
+
+## Repository layout
+
+```
+src/ppgkit/       engine, config, spectral and motion handling, metrics, evaluation, CLI
+tests/            unit and behaviour tests (run in CI)
+examples/         streaming demo
+experiments/      research scripts (baseline, quantization and ONNX export)
+docs/             architecture, evaluation protocol, model card, roadmap, datasets, learning plan
+scripts/          helper to create the GitHub issues and milestones
+```
+
+## Roadmap
+
+See [docs/roadmap.md](docs/roadmap.md): real-data validation, HRV outputs, learned model
+alongside the classical engine, and an exportable embedded build.
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md). Changes are recorded in [CHANGELOG.md](CHANGELOG.md).
+A license has not been chosen yet; add a `LICENSE` file before publishing.

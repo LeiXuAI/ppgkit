@@ -5,7 +5,16 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
-from ppgkit import bland_altman, bootstrap_ci, detect_beats, hr_from_peaks, hr_from_spectrum, mae, signal_quality, synth_ppg  # noqa: E402
+from ppgkit import (  # noqa: E402
+    bland_altman,
+    bootstrap_ci,
+    detect_beats,
+    hr_from_peaks,
+    hr_from_spectrum,
+    mae,
+    signal_quality,
+    synth_ppg,
+)
 from ppgkit.filters import bandpass  # noqa: E402
 
 

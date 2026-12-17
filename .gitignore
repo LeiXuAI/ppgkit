@@ -8,3 +8,7 @@ data/*
 *.pt
 results/
 .ipynb_checkpoints/
+*.egg-info/
+build/
+dist/
+.ruff_cache/

@@ -1,0 +1,32 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ppgkit"
+version = "0.1.0"
+description = "Motion-aware heart-rate estimation from PPG, with a streaming engine and an evaluation harness."
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = ["numpy>=1.24", "scipy>=1.10"]
+
+[project.optional-dependencies]
+datasets = ["wfdb"]
+export = ["torch", "onnx", "onnxruntime"]
+dev = ["pytest", "ruff"]
+
+[project.scripts]
+ppgkit = "ppgkit.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 110
+src = ["src", "tests", "experiments"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B"]
