@@ -18,6 +18,8 @@ for diagnosis or treatment decisions. See the [model card](docs/model_card.md).
   instead of a guess.
 - **Evaluation harness.** Subject-level results with bootstrap intervals, a naive baseline in
   every report, and coverage reported next to error. See [evaluation protocol](docs/evaluation.md).
+- **Morphology.** Per-beat foot, systolic peak, dicrotic notch and diastolic peak, with derived
+  features (rise time, width, notch ratio, reflection index).
 - **CLI and Python API.** Run it on a CSV, evaluate on a dataset, or embed it.
 
 ## Install
@@ -57,6 +59,20 @@ ppgkit eval --dataset ppg_dalia --root data/ppg_dalia --out report.md
 columns you name, all at the same sampling rate. Output columns:
 `t_s, hr_bpm, confidence, sqi, motion_level, motion, status`.
 
+## Notebook
+
+[`notebooks/01_ppg_analysis.ipynb`](notebooks/01_ppg_analysis.ipynb) walks through PPG analysis
+on a rest segment and a walking segment: spectrum and motion, beat detection and signal
+quality, per-beat morphology (foot, systolic peak, dicrotic notch, diastolic peak), and the
+engine against the naive baseline. It runs on synthetic data by default and on PPG-DaLiA when
+you point it at the data:
+
+```bash
+pip install -e ".[notebook]"
+jupyter lab notebooks/01_ppg_analysis.ipynb
+PPGKIT_DATA=ppg_dalia PPGKIT_DALIA_ROOT=/path/to/ppg_dalia PPGKIT_SUBJECT=1 jupyter lab
+```
+
 ## How it works
 
 ```
@@ -87,7 +103,10 @@ ready (`ppgkit eval --dataset ppg_dalia`); numbers will be added only once repro
   suppression removes the true peak. Subjects 4 and 5 in the synthetic demo show this. Tracking
   helps but cannot fully recover.
 - **Wrist PPG, 64 Hz, healthy-adult range (40-200 bpm).** Other sites and sampling rates are untested.
-- **Heart rate only.** No HRV, SpO2 or blood pressure yet.
+- **Heart rate only.** No HRV, SpO2 or blood pressure yet. Morphology features are research
+  outputs and are not validated against physiological ground truth.
+- **Signal quality index.** Template correlation can score periodic motion as clean; the engine
+  gates on spectral confidence instead.
 - **No real-data validation yet.** See Results.
 
 ## Repository layout
@@ -95,6 +114,7 @@ ready (`ppgkit eval --dataset ppg_dalia`); numbers will be added only once repro
 ```
 src/ppgkit/       engine, config, spectral and motion handling, metrics, evaluation, CLI
 tests/            unit and behaviour tests (run in CI)
+notebooks/        PPG analysis notebook (executed in CI)
 examples/         streaming demo
 experiments/      research scripts (baseline, quantization and ONNX export)
 docs/             architecture, evaluation protocol, model card, roadmap, datasets, learning plan

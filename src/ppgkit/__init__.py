@@ -6,6 +6,7 @@ from .evaluate import Session, evaluate_dataset, evaluate_session, render_markdo
 from .filters import bandpass, detect_beats, signal_quality
 from .hr import hr_from_peaks, hr_from_spectrum, sliding_windows
 from .metrics import bland_altman, bootstrap_ci, mae
+from .morphology import BeatFeatures, beat_features, features_table, mean_beat
 from .synthetic import synth_ppg, synth_session
 
 __version__ = "0.1.0"
@@ -24,6 +25,10 @@ __all__ = [
     "hr_from_peaks",
     "hr_from_spectrum",
     "sliding_windows",
+    "BeatFeatures",
+    "beat_features",
+    "features_table",
+    "mean_beat",
     "bland_altman",
     "bootstrap_ci",
     "mae",

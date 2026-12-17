@@ -27,7 +27,8 @@ push(ppg, acc) ─► buffers ─► every step_s with win_s of data:
 | `config.py` | `EngineConfig`, validated, immutable |
 | `engine.py` | `HeartRateEngine`, `Estimate`, buffering and state machine |
 | `hr.py` | spectra, motion mask, peak tracking, baseline estimators |
-| `filters.py` | band-pass, beat detection, template-correlation signal quality |
+| `filters.py` | band-pass, beat detection (prominence relative to the window), template-correlation signal quality |
+| `morphology.py` | per-beat foot, peak, notch, diastolic peak and derived features; ensemble-average beat |
 | `metrics.py` | MAE, Bland-Altman, bootstrap intervals |
 | `evaluate.py` | `Session`, per-subject and dataset evaluation, Markdown report |
 | `datasets.py` | loaders for PPG-DaLiA, WESAD and MIMIC (check against your local copy) |

@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Per-beat morphology module (`beat_features`, `features_table`, `mean_beat`).
+- Beat detector threshold now relative to each window's beat amplitude. The fixed threshold counted
+  diastolic peaks as beats at rest (84 found vs 75 expected); regression test added.
+- Analysis notebook, executed in CI.
+
 ## 0.1.0
 
 - Streaming `HeartRateEngine` with accelerometer-based motion suppression, peak tracking,

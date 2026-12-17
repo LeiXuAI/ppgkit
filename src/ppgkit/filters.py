@@ -1,5 +1,5 @@
 import numpy as np
-from scipy.signal import butter, filtfilt, find_peaks
+from scipy.signal import butter, filtfilt, find_peaks, peak_prominences
 
 
 def bandpass(x, fs, low=0.5, high=8.0, order=3):
@@ -10,17 +10,24 @@ def bandpass(x, fs, low=0.5, high=8.0, order=3):
     return filtfilt(b, a, x)
 
 
-def detect_beats(x, fs, max_hr=200.0):
+def detect_beats(x, fs, max_hr=200.0, rel_prominence=0.4):
     """Return sample indices of systolic peaks.
 
-    Uses a minimum peak distance set by max_hr and a prominence threshold
-    relative to the signal spread.
+    Candidate peaks are separated by at least the spacing set by `max_hr`. A candidate is
+    kept if its prominence is at least `rel_prominence` times the 90th-percentile prominence
+    of all candidates, so the threshold follows the window's own beat amplitude and the
+    smaller diastolic peak is not mistaken for a beat.
     """
     x = np.asarray(x, dtype=float)
-    min_dist = int(fs * 60.0 / max_hr)
-    prominence = 0.5 * np.std(x)
-    peaks, _ = find_peaks(x, distance=max(min_dist, 1), prominence=prominence)
-    return peaks
+    min_dist = max(int(fs * 60.0 / max_hr), 1)
+    peaks, _ = find_peaks(x, distance=min_dist)
+    if len(peaks) == 0:
+        return peaks
+    prom = peak_prominences(x, peaks)[0]
+    ref = np.percentile(prom, 90)
+    if ref <= 1e-12:
+        return peaks[:0]
+    return peaks[prom >= rel_prominence * ref]
 
 
 def signal_quality(x, fs, peaks=None):

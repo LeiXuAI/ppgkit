@@ -13,6 +13,7 @@ dependencies = ["numpy>=1.24", "scipy>=1.10"]
 [project.optional-dependencies]
 datasets = ["wfdb"]
 export = ["torch", "onnx", "onnxruntime"]
+notebook = ["matplotlib", "jupyter"]
 dev = ["pytest", "ruff"]
 
 [project.scripts]
