@@ -27,6 +27,7 @@ testpaths = ["tests"]
 
 [tool.ruff]
 line-length = 110
+extend-exclude = ["notebooks"]  # verified by executing them in CI
 src = ["src", "tests", "experiments"]
 
 [tool.ruff.lint]
