@@ -73,6 +73,36 @@ jupyter lab notebooks/01_ppg_analysis.ipynb
 PPGKIT_DATA=ppg_dalia PPGKIT_DALIA_ROOT=/path/to/ppg_dalia PPGKIT_SUBJECT=1 jupyter lab
 ```
 
+## Example analysis
+
+All figures below come from **synthetic** one-minute segments (rest and walking at 1.8 steps/s),
+produced by the [notebook](notebooks/01_ppg_analysis.ipynb). They show what the toolkit
+computes, not accuracy on real people.
+
+**Raw and band-passed PPG, and the spectrum.** At rest the spectral peak sits on the heart rate
+(72 bpm). While walking, arm swing adds a stronger peak at the 108 per minute step cadence, which
+is why a naive spectral estimate fails.
+
+![PPG signals and spectra at rest and while walking](docs/images/01_signals_and_spectrum.png)
+
+**Beat detection and signal quality.** Beats are marked on the filtered signal, with a quality
+index for each 8 s window.
+
+![Detected beats and signal quality](docs/images/02_beats_and_quality.png)
+
+**Pulse-wave morphology.** The mean beat with foot, systolic peak, dicrotic notch and diastolic
+peak marked. While walking, the beat shape is much less consistent, shown by the wide band.
+
+![Mean beat with morphology landmarks](docs/images/03_mean_beat_morphology.png)
+
+**Heart-rate tracking.** The engine follows the reference while the naive baseline locks onto the
+motion cadence during walking.
+
+![Heart-rate tracking against reference and baseline](docs/images/05_hr_tracking.png)
+
+More: [morphology features per beat](docs/images/04_morphology_per_beat.png) and
+[Bland-Altman agreement](docs/images/06_bland_altman.png).
+
 ## How it works
 
 ```
